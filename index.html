@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎵 Song Bracket Racket</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=Unbounded:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --pink:#FF2D78;--yellow:#FFE600;--green:#39FF14;
+  --cyan:#00F5FF;--purple:#BF00FF;--bg:#08080F;--card:#10101E;
+  --border:rgba(255,255,255,0.12);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:var(--bg);color:#fff;font-family:'Space Mono',monospace;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 70% 50% at 10% 20%,rgba(255,45,120,.12) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 40% at 90% 80%,rgba(0,245,255,.08) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 60% at 50% 50%,rgba(191,0,255,.06) 0%,transparent 60%);}
+.app{position:relative;z-index:1;}
+
+/* ─── HEADER ─── */
+header{text-align:center;padding:1.5rem 1rem 0;}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.5rem,7vw,5rem);
+  letter-spacing:.06em;line-height:1;
+  background:linear-gradient(120deg,var(--pink),var(--yellow),var(--green));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 24px rgba(255,45,120,.5));}
+.subtitle{font-family:'Unbounded',sans-serif;font-size:.6rem;letter-spacing:.25em;color:var(--cyan);margin-top:.3rem;text-transform:uppercase;}
+header::after{content:'';display:block;height:3px;margin-top:1.2rem;
+  background:linear-gradient(90deg,var(--pink),var(--yellow),var(--green),var(--cyan),var(--purple));}
+
+/* ─── TABS ─── */
+.tabs{display:flex;justify-content:center;gap:.5rem;padding:1.2rem 1rem 0;flex-wrap:wrap;}
+.tab-btn{font-family:'Unbounded',sans-serif;font-size:.62rem;font-weight:700;letter-spacing:.1em;
+  padding:.55rem 1.2rem;border:2px solid var(--border);background:transparent;
+  color:rgba(255,255,255,.4);cursor:pointer;border-radius:4px;transition:all .2s;text-transform:uppercase;}
+.tab-btn:hover{border-color:var(--yellow);color:var(--yellow);}
+.tab-btn.active{border-color:var(--pink);color:var(--pink);background:rgba(255,45,120,.08);}
+
+.panel{display:none;padding:1.5rem 1rem;max-width:1800px;margin:0 auto;}
+.panel.active{display:block;}
+
+/* ─── BUTTONS ─── */
+.btn{font-family:'Unbounded',sans-serif;font-size:.65rem;font-weight:700;letter-spacing:.08em;
+  padding:.65rem 1.3rem;border:none;border-radius:5px;cursor:pointer;transition:all .18s;
+  text-transform:uppercase;white-space:nowrap;}
+.btn-pink{background:var(--pink);color:#fff;}
+.btn-pink:hover{background:#ff4d8f;transform:translateY(-2px);box-shadow:0 6px 20px rgba(255,45,120,.5);}
+.btn-yellow{background:var(--yellow);color:#08080F;}
+.btn-yellow:hover{background:#ffe933;transform:translateY(-2px);}
+.btn-cyan{background:var(--cyan);color:#08080F;}
+.btn-cyan:hover{background:#00dde6;transform:translateY(-2px);}
+.btn-outline{background:transparent;border:2px solid var(--green);color:var(--green);}
+.btn-outline:hover{background:rgba(57,255,20,.08);}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none!important;}
+
+/* ─── INPUTS ─── */
+input[type=text],textarea,select{background:rgba(255,255,255,.05);border:1px solid var(--border);
+  color:#fff;font-family:'Space Mono',monospace;font-size:.78rem;padding:.65rem .9rem;
+  border-radius:5px;outline:none;transition:border-color .2s;width:100%;}
+input[type=text]:focus,textarea:focus{border-color:var(--cyan);}
+textarea{min-height:180px;resize:vertical;}
+select option{background:#10101E;}
+
+/* ─── STATUS ─── */
+.status{margin-top:.8rem;padding:.7rem 1rem;border-radius:5px;font-size:.72rem;display:none;line-height:1.5;}
+.status.info{background:rgba(0,245,255,.08);border:1px solid rgba(0,245,255,.3);color:var(--cyan);display:block;}
+.status.ok{background:rgba(57,255,20,.08);border:1px solid rgba(57,255,20,.3);color:var(--green);display:block;}
+.status.err{background:rgba(255,45,120,.08);border:1px solid rgba(255,45,120,.3);color:var(--pink);display:block;}
+
+/* ─── LIBRARY ─── */
+.stats-row{display:flex;gap:.8rem;flex-wrap:wrap;margin-bottom:1.5rem;}
+.stat-card{flex:1;min-width:90px;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.8rem 1rem;text-align:center;}
+.stat-num{font-family:'Bebas Neue',sans-serif;font-size:2.2rem;line-height:1;color:var(--yellow);}
+.stat-lbl{font-size:.58rem;color:rgba(255,255,255,.4);margin-top:.2rem;letter-spacing:.08em;}
+.box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.5rem;margin-bottom:1.5rem;}
+.box h2{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:.05em;color:var(--yellow);margin-bottom:.4rem;}
+.box p{color:rgba(255,255,255,.55);font-size:.75rem;line-height:1.6;margin-bottom:1rem;}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;}
+.song-list{max-height:260px;overflow-y:auto;background:rgba(0,0,0,.2);border-radius:6px;padding:.4rem;margin-top:.8rem;}
+.song-list::-webkit-scrollbar{width:3px;}
+.song-list::-webkit-scrollbar-thumb{background:var(--pink);border-radius:2px;}
+.song-item{display:flex;align-items:center;gap:.5rem;padding:.35rem .5rem;border-radius:4px;font-size:.7rem;}
+.song-item:hover{background:rgba(255,255,255,.04);}
+.song-idx{color:rgba(255,255,255,.2);font-size:.6rem;min-width:26px;}
+.del-btn{margin-left:auto;background:none;border:none;color:rgba(255,45,120,.3);cursor:pointer;font-size:.75rem;padding:0 .2rem;transition:color .2s;}
+.del-btn:hover{color:var(--pink);}
+
+/* ══════════════════════════════════════
+   VS MATCHUP POPUP
+══════════════════════════════════════ */
+#vsContainer{
+  display:none;
+  position:relative;
+  margin-bottom:2rem;
+}
+#vsContainer.active{display:block;}
+
+.vs-card{
+  background:linear-gradient(160deg,#0e0e22,#12122e);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:16px;
+  overflow:hidden;
+  position:relative;
+}
+
+/* Round label */
+.vs-round-label{
+  text-align:center;
+  padding:.8rem 1rem .4rem;
+  font-family:'Unbounded',sans-serif;
+  font-size:.6rem;font-weight:700;letter-spacing:.25em;
+  color:rgba(255,255,255,.35);text-transform:uppercase;
+}
+
+.vs-matchup-label{
+  text-align:center;
+  font-family:'Bebas Neue',sans-serif;
+  font-size:1rem;letter-spacing:.1em;
+  color:rgba(255,255,255,.2);
+  padding-bottom:.6rem;
+}
+
+/* The two songs side by side */
+.vs-songs{
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:stretch;
+  min-height:240px;
+}
+
+/* Each song card */
+.vs-song{
+  padding:2rem 2.5rem;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;
+  cursor:pointer;
+  transition:all .22s;
+  position:relative;
+  overflow:hidden;
+  gap:.8rem;
+}
+.vs-song::before{
+  content:'';position:absolute;inset:0;
+  background:transparent;transition:background .22s;
+}
+.vs-song:hover::before{background:rgba(255,255,255,.04);}
+
+.vs-song.left{border-right:1px solid rgba(255,255,255,.08);}
+.vs-song.right{border-left:1px solid rgba(255,255,255,.08);}
+
+.vs-song:hover .vs-song-btn{transform:scale(1.06);}
+
+.vs-song-num{
+  font-family:'Bebas Neue',sans-serif;font-size:1.2rem;
+  color:rgba(255,255,255,.15);letter-spacing:.1em;
+}
+.vs-song-title{
+  font-family:'Unbounded',sans-serif;font-weight:900;
+  font-size:clamp(1.1rem,2.5vw,1.8rem);
+  line-height:1.2;color:#fff;
+  text-shadow:0 2px 20px rgba(0,0,0,.5);
+}
+.vs-song-artist{
+  font-size:.78rem;color:rgba(255,255,255,.45);
+  margin-top:.2rem;
+}
+.vs-song-btn{
+  margin-top:.5rem;
+  font-family:'Unbounded',sans-serif;font-size:.65rem;font-weight:700;
+  letter-spacing:.1em;padding:.6rem 1.6rem;
+  border:none;border-radius:6px;cursor:pointer;
+  transition:all .18s;text-transform:uppercase;
+  background:var(--pink);color:#fff;
+  box-shadow:0 4px 18px rgba(255,45,120,.4);
+}
+.vs-song.right .vs-song-btn{background:var(--cyan);color:#08080F;box-shadow:0 4px 18px rgba(0,245,255,.35);}
+.vs-song-btn:hover{transform:translateY(-2px) scale(1.04);}
+
+/* VS badge */
+.vs-divider{
+  display:flex;align-items:center;justify-content:center;
+  padding:0 .5rem;
+  position:relative;z-index:2;
+}
+.vs-badge{
+  font-family:'Bebas Neue',sans-serif;font-size:3.5rem;
+  letter-spacing:.05em;line-height:1;
+  background:linear-gradient(135deg,var(--pink),var(--yellow));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 20px rgba(255,45,120,.6));
+  animation:vsPulse 2s ease-in-out infinite;
+}
+@keyframes vsPulse{
+  0%,100%{filter:drop-shadow(0 0 20px rgba(255,45,120,.6));}
+  50%{filter:drop-shadow(0 0 35px rgba(255,230,0,.8));}
+}
+
+/* Progress bar at bottom of vs card */
+.vs-progress{
+  padding:.8rem 1.5rem 1.2rem;
+  border-top:1px solid rgba(255,255,255,.06);
+}
+.vs-prog-bar{height:4px;background:rgba(255,255,255,.06);border-radius:100px;overflow:hidden;margin-bottom:.4rem;}
+.vs-prog-fill{height:100%;background:linear-gradient(90deg,var(--pink),var(--yellow));border-radius:100px;transition:width .4s ease;}
+.vs-prog-label{font-size:.6rem;color:rgba(255,255,255,.3);display:flex;justify-content:space-between;}
+
+/* ══════════════════════════════════════
+   CHAMPION BANNER
+══════════════════════════════════════ */
+#champBanner{
+  display:none;
+  background:linear-gradient(135deg,rgba(255,230,0,.15),rgba(255,45,120,.12));
+  border:2px solid var(--yellow);border-radius:16px;
+  padding:3rem 2rem;text-align:center;margin-bottom:2rem;
+}
+#champBanner.active{display:block;}
+.champ-crown-big{font-size:4rem;display:block;margin-bottom:.5rem;}
+.champ-title-label{font-family:'Unbounded',sans-serif;font-size:.7rem;font-weight:700;
+  letter-spacing:.3em;color:var(--yellow);text-transform:uppercase;margin-bottom:.5rem;}
+.champ-name{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.5rem,7vw,5rem);
+  letter-spacing:.04em;line-height:1;
+  background:linear-gradient(120deg,var(--pink),var(--yellow));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.champ-artist{font-size:1rem;color:rgba(255,255,255,.5);margin-top:.4rem;}
+
+/* ══════════════════════════════════════
+   BRACKET DISPLAY
+══════════════════════════════════════ */
+.bracket-controls{display:flex;align-items:center;gap:.8rem;margin-bottom:1.5rem;flex-wrap:wrap;}
+.bracket-controls h2{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:.05em;color:var(--yellow);flex:1;}
+
+.bracket-scroll{overflow-x:auto;padding:1rem 0 2rem;}
+.b-layout{display:flex;align-items:flex-start;min-width:max-content;gap:0;}
+
+/* round column */
+.b-col{display:flex;flex-direction:column;flex-shrink:0;width:180px;}
+.b-col-label{font-family:'Unbounded',sans-serif;font-size:.52rem;font-weight:700;
+  letter-spacing:.15em;color:rgba(255,255,255,.28);text-align:center;
+  padding-bottom:.6rem;text-transform:uppercase;}
+.b-col-matches{display:flex;flex-direction:column;}
+
+/* matchup group */
+.b-match{display:flex;flex-direction:column;position:relative;}
+
+/* individual slot */
+.b-slot{
+  width:172px;height:44px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:4px;padding:.35rem .55rem;
+  display:flex;align-items:center;gap:.35rem;
+  font-size:.64rem;line-height:1.25;
+  position:relative;overflow:hidden;flex-shrink:0;
+  transition:border-color .15s;
+}
+.b-slot::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:transparent;transition:background .15s;}
+.b-slot.active-match{border-color:rgba(255,230,0,.5);background:rgba(255,230,0,.04);}
+.b-slot.active-match::before{background:var(--yellow);}
+.b-slot.won{border-color:rgba(57,255,20,.6);background:rgba(57,255,20,.05);}
+.b-slot.won::before{background:var(--green);}
+.b-slot.lost{opacity:.25;text-decoration:line-through;}
+.b-slot.tbd{opacity:.18;font-style:italic;}
+.b-slot.champ-slot{border-color:var(--yellow);background:rgba(255,230,0,.08);box-shadow:0 0 16px rgba(255,230,0,.2);}
+.b-slot.champ-slot::before{background:var(--yellow);}
+.b-seed{font-family:'Bebas Neue',sans-serif;font-size:.95rem;color:rgba(255,255,255,.18);flex-shrink:0;min-width:16px;}
+.b-info{flex:1;min-width:0;}
+.b-name{font-size:.64rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.b-artist{font-size:.54rem;color:rgba(255,255,255,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* gap between the two slots */
+.b-gap{height:3px;}
+
+/* SVG connector column */
+.b-conn{flex-shrink:0;}
+
+/* champion column */
+.b-champ-col{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 .8rem;flex-shrink:0;}
+.b-champ-box{width:160px;background:linear-gradient(135deg,rgba(255,45,120,.15),rgba(255,230,0,.1));
+  border:2px solid var(--yellow);border-radius:8px;padding:1rem .8rem;text-align:center;}
+.b-champ-icon{font-size:1.8rem;}
+.b-champ-label{font-family:'Unbounded',sans-serif;font-size:.48rem;font-weight:700;
+  letter-spacing:.2em;color:var(--yellow);margin:.3rem 0 .2rem;text-transform:uppercase;}
+.b-champ-name{font-family:'Unbounded',sans-serif;font-size:.7rem;font-weight:900;color:#fff;word-break:break-word;}
+.b-champ-artist{font-size:.55rem;color:rgba(255,255,255,.4);margin-top:.15rem;}
+
+/* empty state */
+.empty{text-align:center;padding:3rem 1rem;color:rgba(255,255,255,.25);}
+.empty-ico{font-size:3rem;margin-bottom:.8rem;}
+.empty h3{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;color:rgba(255,255,255,.35);margin-bottom:.3rem;}
+.empty p{font-size:.75rem;}
+
+/* confetti */
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden;}
+.cp{position:absolute;opacity:0;animation:fall linear forwards;}
+@keyframes fall{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(105vh) rotate(720deg);opacity:0}}
+
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.15);
+  border-top-color:var(--cyan);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:.35rem;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.mt1{margin-top:.5rem;}.mt2{margin-top:1rem;}
+</style>
+</head>
+<body>
+<div class="app">
+<div id="confetti"></div>
+
+<header>
+  <div class="logo">Song Bracket Racket</div>
+  <div class="subtitle">🎵 Two songs. One winner. One champion.</div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="library">📚 Library</button>
+  <button class="tab-btn" data-tab="bracket">🏆 Bracket</button>
+</nav>
+
+<!-- ══ LIBRARY TAB ══ -->
+<div id="tab-library" class="panel active">
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-num" id="sTotal">0</div><div class="stat-lbl">Songs</div></div>
+    <div class="stat-card"><div class="stat-num" id="sBracket">16</div><div class="stat-lbl">Tournament Size</div></div>
+    <div class="stat-card"><div class="stat-num" id="sRounds">4</div><div class="stat-lbl">Rounds</div></div>
+    <div class="stat-card"><div class="stat-num" id="sMatches">15</div><div class="stat-lbl">Matchups</div></div>
+  </div>
+
+  <div class="box" style="max-width:680px;margin:0 auto 1.5rem">
+    <h2>Bulk Import Songs</h2>
+    <p>One song per line:<br>
+    <code>Song Title</code> &nbsp;·&nbsp; <code>Song Title — Artist</code><br>
+    Saved to Firebase permanently — import once!</p>
+    <textarea id="bulkIn" placeholder="Bohemian Rhapsody — Queen&#10;Blinding Lights — The Weeknd&#10;Hotel California — Eagles&#10;Mr. Brightside — The Killers"></textarea>
+    <div class="row mt1">
+      <button class="btn btn-pink" id="btnImport"><span id="impTxt">Import to Firebase</span></button>
+      <button class="btn btn-outline" id="btnClear">Clear All</button>
+      <button class="btn btn-cyan" id="btnRefresh">Refresh</button>
+    </div>
+    <div class="status" id="libStatus"></div>
+  </div>
+
+  <div style="max-width:680px;margin:0 auto">
+    <div class="row">
+      <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:.05em;color:var(--cyan);flex:1">Your Library</h3>
+      <input type="text" id="srch" placeholder="Search…" style="max-width:180px">
+    </div>
+    <div class="song-list" id="songList"><div style="text-align:center;padding:1.5rem;color:rgba(255,255,255,.3);font-size:.75rem">Loading…</div></div>
+  </div>
+</div>
+
+<!-- ══ BRACKET TAB ══ -->
+<div id="tab-bracket" class="panel">
+
+  <!-- Controls -->
+  <div class="bracket-controls">
+    <h2>Tournament</h2>
+    <select id="bSize">
+      <option value="8">8 Songs</option>
+      <option value="16" selected>16 Songs</option>
+      <option value="32">32 Songs</option>
+    </select>
+    <button class="btn btn-yellow" id="btnNew">🎲 New Tournament</button>
+    <button class="btn btn-pink" id="btnReset" style="display:none">↺ Reset</button>
+  </div>
+
+  <!-- VS MATCHUP CARD -->
+  <div id="vsContainer">
+    <div class="vs-card">
+      <div class="vs-round-label" id="vsRoundLabel">Round 1</div>
+      <div class="vs-matchup-label" id="vsMatchLabel">Match 1 of 8</div>
+      <div class="vs-songs">
+        <!-- Song A -->
+        <div class="vs-song left" id="vsSongA">
+          <div class="vs-song-num" id="vsSeedA">#1</div>
+          <div class="vs-song-title" id="vsTitleA">Song A</div>
+          <div class="vs-song-artist" id="vsArtistA"></div>
+          <button class="vs-song-btn" id="btnVoteA">Vote ✓</button>
+        </div>
+        <!-- VS -->
+        <div class="vs-divider">
+          <div class="vs-badge">VS</div>
+        </div>
+        <!-- Song B -->
+        <div class="vs-song right" id="vsSongB">
+          <div class="vs-song-num" id="vsSeedB">#2</div>
+          <div class="vs-song-title" id="vsTitleB">Song B</div>
+          <div class="vs-song-artist" id="vsArtistB"></div>
+          <button class="vs-song-btn" id="btnVoteB">Vote ✓</button>
+        </div>
+      </div>
+      <div class="vs-progress">
+        <div class="vs-prog-bar"><div class="vs-prog-fill" id="vsProgFill" style="width:0%"></div></div>
+        <div class="vs-prog-label">
+          <span id="vsProgLeft">0 matches done</span>
+          <span id="vsProgRight">0% complete</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAMPION BANNER -->
+  <div id="champBanner">
+    <span class="champ-crown-big">👑</span>
+    <div class="champ-title-label">Tournament Champion</div>
+    <div class="champ-name" id="champName">—</div>
+    <div class="champ-artist" id="champArtist"></div>
+    <div style="margin-top:1.5rem">
+      <button class="btn btn-yellow" id="btnNewAfterChamp">🎲 New Tournament</button>
+    </div>
+  </div>
+
+  <!-- BRACKET VISUAL -->
+  <div id="bracketArea">
+    <div class="empty">
+      <div class="empty-ico">🏆</div>
+      <h3>No Bracket Yet</h3>
+      <p>Import songs then click New Tournament!</p>
+    </div>
+  </div>
+
+</div>
+</div><!-- /app -->
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const db = getDatabase(initializeApp({
+  apiKey:"AIzaSyC-ZYKOoaRs73-fYAKFSWDawcLlLsfoKTg",
+  authDomain:"songbracketthroughthatracket.firebaseapp.com",
+  databaseURL:"https://songbracketthroughthatracket-default-rtdb.firebaseio.com",
+  projectId:"songbracketthroughthatracket",
+  storageBucket:"songbracketthroughthatracket.firebasestorage.app",
+  messagingSenderId:"688617949069",
+  appId:"1:688617949069:web:66702a3542cf0098191fc4",
+  measurementId:"G-SKKX7Y6XFK"
+}));
+
+/* ── STATE ── */
+let library = [];
+let T = null; // tournament
+
+const fbSave = (p,v) => set(ref(db,p), v);
+const fbLoad = async p => { const s = await get(ref(db,p)); return s.exists() ? s.val() : null; };
+const fbDel  = p => remove(ref(db,p));
+const esc    = s => (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+/* ════════════════════════════════
+   LIBRARY
+════════════════════════════════ */
+async function loadLibrary() {
+  try {
+    const raw = await fbLoad('songs');
+    library = raw ? Object.values(raw) : [];
+    updateStats(); renderList();
+  } catch(e) { showStatus('err','Firebase: '+e.message); }
+}
+
+async function importSongs() {
+  const lines = document.getElementById('bulkIn').value.trim().split('\n').map(l=>l.trim()).filter(Boolean);
+  if (!lines.length) { showStatus('err','Nothing to import!'); return; }
+  document.getElementById('impTxt').innerHTML = '<span class="spinner"></span>Saving…';
+
+  const songs = lines.map((line,i) => {
+    let title = line, artist = '';
+    const sep = line.includes('—') ? '—' : line.includes(' - ') ? ' - ' : null;
+    if (sep) { const p = line.split(sep); title = p[0].trim(); artist = p.slice(1).join(sep).trim(); }
+    return { id:'s_'+Date.now()+'_'+i, title, artist };
+  });
+
+  const existing = new Set(library.map(s => s.title+'|'+s.artist));
+  const toAdd = songs.filter(s => !existing.has(s.title+'|'+s.artist));
+  library = [...library, ...toAdd];
+
+  const obj = {}; library.forEach(s => { obj[s.id] = s; });
+  try {
+    await fbSave('songs', obj);
+    updateStats(); renderList();
+    document.getElementById('bulkIn').value = '';
+    showStatus('ok', `✓ Added ${toAdd.length} songs (${songs.length-toAdd.length} dupes skipped). Library: ${library.length} total.`);
+  } catch(e) { showStatus('err','Firebase: '+e.message); }
+  document.getElementById('impTxt').textContent = 'Import to Firebase';
+}
+
+async function clearLibrary() {
+  if (!confirm(`Delete all ${library.length} songs from Firebase?`)) return;
+  await fbDel('songs'); library = []; updateStats(); renderList();
+  showStatus('info','Library cleared.');
+}
+
+window.deleteSong = async function(id) {
+  library = library.filter(s => s.id !== id);
+  const obj = {}; library.forEach(s => { obj[s.id] = s; });
+  await fbSave('songs', obj); updateStats(); renderList();
+};
+
+function updateStats() {
+  document.getElementById('sTotal').textContent  = library.length;
+  const sz = parseInt(document.getElementById('bSize').value);
+  document.getElementById('sBracket').textContent = sz;
+  document.getElementById('sRounds').textContent  = Math.log2(sz);
+  document.getElementById('sMatches').textContent = sz - 1;
+}
+
+function renderList() {
+  const q = (document.getElementById('srch').value||'').toLowerCase();
+  const el = document.getElementById('songList');
+  const f  = q ? library.filter(s => s.title.toLowerCase().includes(q)||(s.artist||'').toLowerCase().includes(q)) : library;
+  if (!f.length) { el.innerHTML='<div style="text-align:center;padding:1.5rem;color:rgba(255,255,255,.3);font-size:.75rem">No songs yet.</div>'; return; }
+  el.innerHTML = f.slice(0,300).map((s,i) => `
+    <div class="song-item">
+      <span class="song-idx">${i+1}</span>
+      <span style="flex:1;min-width:0"><strong>${esc(s.title)}</strong>${s.artist?`<span style="color:rgba(255,255,255,.4)"> — ${esc(s.artist)}</span>`:''}</span>
+      <button class="del-btn" onclick="deleteSong('${s.id}')">✕</button>
+    </div>`).join('') + (f.length>300 ? `<div style="text-align:center;padding:.5rem;font-size:.6rem;color:rgba(255,255,255,.25)">…and ${f.length-300} more</div>` : '');
+}
+
+function showStatus(type, msg) {
+  const e = document.getElementById('libStatus');
+  e.className = 'status '+type; e.textContent = msg;
+  if (type !== 'info') setTimeout(() => { if (e.textContent===msg) e.className='status'; }, 7000);
+}
+
+/* ════════════════════════════════
+   TOURNAMENT ENGINE
+   T = {
+     size,
+     rounds: [ [{ a, b, winner }], ... ],
+     currentRound: 0,
+     currentMatch: 0,
+     champion: null
+   }
+════════════════════════════════ */
+function shuffle(a) {
+  const b = [...a];
+  for (let i=b.length-1; i>0; i--) { const j=~~(Math.random()*(i+1)); [b[i],b[j]]=[b[j],b[i]]; }
+  return b;
+}
+
+async function startTournament() {
+  if (library.length < 2) { alert('Need at least 2 songs!'); return; }
+  const sz = Math.min(parseInt(document.getElementById('bSize').value), library.length);
+  const songs = shuffle(library).slice(0, sz);
+  const numRounds = Math.log2(sz);
+  const rounds = [];
+
+  // Round 0: pair everyone up
+  const r0 = [];
+  for (let i=0; i<songs.length; i+=2) r0.push({ a: songs[i], b: songs[i+1]||null, winner: null });
+  rounds.push(r0);
+
+  // Remaining rounds: empty TBD
+  for (let r=1; r<numRounds; r++) {
+    const prev = rounds[r-1];
+    const rnd = [];
+    for (let i=0; i<prev.length; i+=2) rnd.push({ a: null, b: null, winner: null });
+    rounds.push(rnd);
+  }
+
+  T = { size:sz, rounds, currentRound:0, currentMatch:0, champion:null };
+
+  // Auto-skip byes (if any)
+  skipByes();
+
+  await fbSave('bracket', T);
+  document.getElementById('btnReset').style.display = '';
+  renderBracket();
+  showCurrentMatchup();
+  switchTab('bracket');
+}
+
+function skipByes() {
+  // If songB is null, auto-advance songA
+  while (T && !T.champion) {
+    const m = getCurrentMatch();
+    if (!m) break;
+    if (m.b === null) {
+      // auto advance
+      resolveMatch(T.currentRound, T.currentMatch, 'a', false);
+    } else break;
+  }
+}
+
+function getCurrentMatch() {
+  if (!T || T.champion) return null;
+  const r = T.rounds[T.currentRound];
+  if (!r) return null;
+  return r[T.currentMatch] || null;
+}
+
+function resolveMatch(roundIdx, matchIdx, side, save=true) {
+  const m = T.rounds[roundIdx][matchIdx];
+  const winner = side==='a' ? m.a : m.b;
+  m.winner = { ...winner };
+  if (m.a) m.a._s = side==='a'?'won':'lost';
+  if (m.b) m.b._s = side==='b'?'won':'lost';
+
+  // Propagate winner into next round
+  const nextR = roundIdx+1;
+  if (nextR < T.rounds.length) {
+    const nextM = ~~(matchIdx/2);
+    const slot  = matchIdx%2===0 ? 'a' : 'b';
+    T.rounds[nextR][nextM][slot] = { ...winner };
+  }
+
+  // Advance pointer
+  const round = T.rounds[roundIdx];
+  if (matchIdx+1 < round.length) {
+    T.currentMatch = matchIdx+1;
+  } else if (nextR < T.rounds.length) {
+    T.currentRound = nextR;
+    T.currentMatch = 0;
+  } else {
+    // Tournament over
+    T.champion = { ...winner };
+  }
+
+  if (save) fbSave('bracket', T);
+}
+
+async function voteA() { await vote('a'); }
+async function voteB() { await vote('b'); }
+
+async function vote(side) {
+  if (!T || T.champion) return;
+  const m = getCurrentMatch();
+  if (!m || m.winner) return;
+
+  resolveMatch(T.currentRound, T.currentMatch - (T.rounds[T.currentRound][T.currentMatch]?.winner ? 0 : 0), side);
+  // re-get after pointer advanced
+  await fbSave('bracket', T);
+
+  if (T.champion) {
+    showChampion();
+    launchConfetti();
+  } else {
+    skipByes();
+    await fbSave('bracket', T);
+    showCurrentMatchup();
+  }
+  renderBracket();
+}
+
+// Fixed vote — we need to capture currentRound/currentMatch BEFORE resolving
+async function handleVote(side) {
+  if (!T || T.champion) return;
+  const r = T.currentRound, m = T.currentMatch;
+  const match = T.rounds[r][m];
+  if (!match || match.winner) return;
+
+  const winner = side==='a' ? match.a : match.b;
+  match.winner = { ...winner };
+  if (match.a) match.a._s = side==='a' ? 'won' : 'lost';
+  if (match.b) match.b._s = side==='b' ? 'won' : 'lost';
+
+  // Propagate
+  const nextR = r+1;
+  if (nextR < T.rounds.length) {
+    const nextM = ~~(m/2);
+    const slot  = m%2===0 ? 'a' : 'b';
+    T.rounds[nextR][nextM][slot] = { ...winner };
+  }
+
+  // Advance pointer
+  const roundArr = T.rounds[r];
+  if (m+1 < roundArr.length) {
+    T.currentMatch = m+1;
+  } else if (nextR < T.rounds.length) {
+    T.currentRound = nextR;
+    T.currentMatch = 0;
+  } else {
+    T.champion = { ...winner };
+  }
+
+  await fbSave('bracket', T);
+
+  if (T.champion) {
+    renderBracket();
+    showChampion();
+    launchConfetti();
+  } else {
+    renderBracket();
+    showCurrentMatchup();
+  }
+}
+
+async function resetBracket() {
+  T = null;
+  await fbDel('bracket');
+  document.getElementById('btnReset').style.display = 'none';
+  document.getElementById('vsContainer').classList.remove('active');
+  document.getElementById('champBanner').classList.remove('active');
+  renderBracket();
+}
+
+/* ════════════════════════════════
+   VS DISPLAY
+════════════════════════════════ */
+function showCurrentMatchup() {
+  if (!T || T.champion) return;
+  const match = T.rounds[T.currentRound][T.currentMatch];
+  if (!match) return;
+
+  // Round label
+  const roundNames = ['Round 1','Round 2','Quarterfinals','Semifinals','Final'];
+  const rLabel = roundNames[T.currentRound] || `Round ${T.currentRound+1}`;
+  document.getElementById('vsRoundLabel').textContent = rLabel;
+
+  // Match label: which match # out of how many in this round
+  const totalInRound = T.rounds[T.currentRound].length;
+  document.getElementById('vsMatchLabel').textContent = `Match ${T.currentMatch+1} of ${totalInRound}`;
+
+  // Song A
+  const a = match.a;
+  document.getElementById('vsSeedA').textContent  = `#${T.currentMatch*2+1}`;
+  document.getElementById('vsTitleA').textContent  = a ? a.title : 'TBD';
+  document.getElementById('vsArtistA').textContent = a ? (a.artist||'') : '';
+
+  // Song B
+  const b = match.b;
+  document.getElementById('vsSeedB').textContent  = `#${T.currentMatch*2+2}`;
+  document.getElementById('vsTitleB').textContent  = b ? b.title : 'TBD';
+  document.getElementById('vsArtistB').textContent = b ? (b.artist||'') : '';
+
+  // Progress
+  const total = T.rounds.reduce((acc,r) => acc+r.length, 0);
+  const done  = T.rounds.reduce((acc,r) => acc+r.filter(m=>m.winner).length, 0);
+  const pct   = Math.round(done/total*100);
+  document.getElementById('vsProgFill').style.width = pct+'%';
+  document.getElementById('vsProgLeft').textContent  = `${done} of ${total} done`;
+  document.getElementById('vsProgRight').textContent = `${pct}%`;
+
+  document.getElementById('champBanner').classList.remove('active');
+  document.getElementById('vsContainer').classList.add('active');
+}
+
+function showChampion() {
+  const c = T.champion;
+  document.getElementById('champName').textContent   = c.title;
+  document.getElementById('champArtist').textContent = c.artist || '';
+  document.getElementById('vsContainer').classList.remove('active');
+  document.getElementById('champBanner').classList.add('active');
+}
+
+/* ════════════════════════════════
+   BRACKET RENDER
+   Left half → center → right half (mirrored)
+   Uses SVG connectors between rounds
+════════════════════════════════ */
+function renderBracket() {
+  const area = document.getElementById('bracketArea');
+  if (!T) {
+    area.innerHTML = '<div class="empty"><div class="empty-ico">🏆</div><h3>No Bracket Yet</h3><p>Click New Tournament to start!</p></div>';
+    return;
+  }
+
+  const { rounds, champion } = T;
+  const numRounds = rounds.length;
+  const SH=44, GAP=3; // slot height, gap between A/B
+
+  function matchH() { return SH*2+GAP; }
+  function spacingForRound(r) { return (matchH()+10)*Math.pow(2,r)-10; }
+
+  const roundLabels = ['Round 1','Round 2','Quarterfinals','Semifinals','Final','Championship'];
+
+  let html = '<div class="bracket-scroll"><div class="b-layout">';
+
+  // LEFT half of each round (left side of bracket)
+  for (let r=0; r<numRounds; r++) {
+    const allM = rounds[r];
+    const leftM = allM.slice(0, allM.length/2);
+    const label = r===0 ? `Round of ${T.size}` : (roundLabels[r]||`Round ${r+1}`);
+    html += buildRoundCol(leftM, r, 'left', spacingForRound(r), label);
+    if (r < numRounds-1) html += buildConnSVG('left', leftM.length, spacingForRound(r), spacingForRound(r+1), SH, GAP);
+  }
+
+  // CHAMPION CENTER
+  html += `<div class="b-champ-col">
+    <div style="font-family:'Unbounded',sans-serif;font-size:.5rem;font-weight:700;letter-spacing:.15em;color:rgba(255,255,255,.25);text-align:center;padding-bottom:.6rem;text-transform:uppercase">Champion</div>
+    <div class="b-champ-box">
+      <div class="b-champ-icon">${champion?'👑':'🏆'}</div>
+      <div class="b-champ-label">Winner</div>
+      <div class="b-champ-name">${champion?esc(champion.title):'???'}</div>
+      ${champion&&champion.artist?`<div class="b-champ-artist">${esc(champion.artist)}</div>`:''}
+    </div>
+  </div>`;
+
+  // RIGHT half — displayed in reverse round order
+  for (let r=numRounds-1; r>=0; r--) {
+    const allM = rounds[r];
+    const rightM = allM.slice(allM.length/2);
+    const label = r===0 ? `Round of ${T.size}` : (roundLabels[r]||`Round ${r+1}`);
+    if (r < numRounds-1) html += buildConnSVG('right', rightM.length, spacingForRound(r+1), spacingForRound(r), SH, GAP);
+    html += buildRoundCol(rightM, r, 'right', spacingForRound(r), label);
+  }
+
+  html += '</div></div>';
+  area.innerHTML = html;
+}
+
+function buildRoundCol(matches, r, side, spacing, label) {
+  const SH=44, GAP=3;
+  const mH = SH*2+GAP;
+  const topPad = Math.max(0,(spacing-mH)/2);
+  const betweenPad = Math.max(0,spacing-mH);
+
+  // global match index offset for right side
+  const allCount = T.rounds[r].length;
+  const offset = side==='right' ? allCount/2 : 0;
+
+  let html = `<div class="b-col"><div class="b-col-label">${label}</div><div class="b-col-matches">`;
+
+  matches.forEach((m, mi) => {
+    const globalMi = offset + mi;
+    const mt = mi===0 ? topPad : betweenPad;
+
+    // Determine slot states
+    const isCurrent = !T.champion && T.currentRound===r && T.currentMatch===globalMi;
+    const aState = slotState(m, 'a', isCurrent);
+    const bState = slotState(m, 'b', isCurrent);
+    const seedA  = r===0 ? globalMi*2+1 : '';
+    const seedB  = r===0 ? globalMi*2+2 : '';
+
+    html += `<div class="b-match" style="margin-top:${mt}px">
+      ${buildSlotEl(m.a, aState, seedA)}
+      <div class="b-gap"></div>
+      ${buildSlotEl(m.b, bState, seedB)}
+    </div>`;
+  });
+
+  html += `</div></div>`;
+  return html;
+}
+
+function slotState(match, side, isCurrent) {
+  const song = match[side];
+  if (!song) return 'tbd';
+  if (match.winner) {
+    return match.winner.id===song.id ? 'won' : 'lost';
+  }
+  if (isCurrent) return 'active-match';
+  return 'upcoming';
+}
+
+function buildSlotEl(song, state, seed) {
+  let cls = 'b-slot';
+  if (state==='tbd') cls += ' tbd';
+  else if (state==='won') cls += ' won';
+  else if (state==='lost') cls += ' lost';
+  else if (state==='active-match') cls += ' active-match';
+
+  const title  = song ? esc(song.title)  : 'TBD';
+  const artist = song && song.artist ? `<div class="b-artist">${esc(song.artist)}</div>` : '';
+
+  return `<div class="${cls}">
+    ${seed!=='' ? `<span class="b-seed">${seed}</span>` : ''}
+    <div class="b-info"><div class="b-name">${title}</div>${artist}</div>
+  </div>`;
+}
+
+function buildConnSVG(side, fromCount, spacingFrom, spacingTo, SH, GAP) {
+  const mH = SH*2+GAP;
+  const W = 28;
+  const totalH = Math.max(fromCount*spacingFrom, Math.ceil(fromCount/2)*spacingTo) + mH;
+
+  let lines = '';
+  for (let i=0; i<fromCount; i++) {
+    const cy = i*spacingFrom + Math.max(0,(spacingFrom-mH)/2) + mH/2;
+    const toI = ~~(i/2);
+    const toy  = toI*spacingTo + Math.max(0,(spacingTo-mH)/2) + mH/2;
+    const mid  = W/2;
+
+    // horizontal from slot edge to midpoint
+    if (side==='left') {
+      lines += `<line x1="0" y1="${cy}" x2="${mid}" y2="${cy}" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>`;
+      if (i%2===1) {
+        const prevCy = (i-1)*spacingFrom + Math.max(0,(spacingFrom-mH)/2) + mH/2;
+        lines += `<line x1="${mid}" y1="${prevCy}" x2="${mid}" y2="${cy}" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>`;
+        lines += `<line x1="${mid}" y1="${toy}" x2="${W}" y2="${toy}" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>`;
+      }
+    } else {
+      lines += `<line x1="${W}" y1="${cy}" x2="${mid}" y2="${cy}" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>`;
+      if (i%2===1) {
+        const prevCy = (i-1)*spacingFrom + Math.max(0,(spacingFrom-mH)/2) + mH/2;
+        lines += `<line x1="${mid}" y1="${prevCy}" x2="${mid}" y2="${cy}" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>`;
+        lines += `<line x1="0" y1="${toy}" x2="${mid}" y2="${toy}" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>`;
+      }
+    }
+  }
+  if (fromCount===1) {
+    const cy = Math.max(0,(spacingFrom-mH)/2)+mH/2;
+    lines += `<line x1="0" y1="${cy}" x2="${W}" y2="${cy}" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>`;
+  }
+
+  return `<div class="b-conn"><svg width="${W}" height="${totalH}" xmlns="http://www.w3.org/2000/svg" style="display:block;overflow:visible">${lines}</svg></div>`;
+}
+
+/* ════════════════════════════════
+   CONFETTI
+════════════════════════════════ */
+function launchConfetti() {
+  const c = document.getElementById('confetti');
+  const cols = ['#FF2D78','#FFE600','#39FF14','#00F5FF','#BF00FF','#FF6B00'];
+  for (let i=0; i<180; i++) {
+    const p = document.createElement('div'); p.className='cp';
+    p.style.cssText = `left:${Math.random()*100}%;background:${cols[~~(Math.random()*cols.length)]};width:${7+Math.random()*10}px;height:${7+Math.random()*10}px;border-radius:${Math.random()>.5?'50%':'2px'};animation-duration:${2.5+Math.random()*3}s;animation-delay:${Math.random()*.8}s`;
+    c.appendChild(p); setTimeout(()=>p.remove(), 6000);
+  }
+}
+
+/* ════════════════════════════════
+   TAB SWITCHING
+════════════════════════════════ */
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab===name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+/* ════════════════════════════════
+   INIT
+════════════════════════════════ */
+async function init() {
+  // Wire buttons
+  document.getElementById('btnImport').addEventListener('click', importSongs);
+  document.getElementById('btnClear').addEventListener('click', clearLibrary);
+  document.getElementById('btnRefresh').addEventListener('click', loadLibrary);
+  document.getElementById('btnNew').addEventListener('click', startTournament);
+  document.getElementById('btnReset').addEventListener('click', resetBracket);
+  document.getElementById('btnNewAfterChamp').addEventListener('click', startTournament);
+  document.getElementById('btnVoteA').addEventListener('click', () => handleVote('a'));
+  document.getElementById('btnVoteB').addEventListener('click', () => handleVote('b'));
+  document.getElementById('srch').addEventListener('input', renderList);
+  document.getElementById('bSize').addEventListener('change', updateStats);
+  document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Also allow clicking the whole song card
+  document.getElementById('vsSongA').addEventListener('click', e => {
+    if (e.target.id==='btnVoteA') return; // handled by btn
+    handleVote('a');
+  });
+  document.getElementById('vsSongB').addEventListener('click', e => {
+    if (e.target.id==='btnVoteB') return;
+    handleVote('b');
+  });
+
+  await loadLibrary();
+
+  // Restore saved bracket
+  try {
+    T = await fbLoad('bracket');
+    if (T) {
+      document.getElementById('btnReset').style.display = '';
+      renderBracket();
+      if (T.champion) showChampion();
+      else showCurrentMatchup();
+    }
+  } catch(e) {}
+
+  showStatus('info','✓ Connected to Firebase!');
+}
+
+init();
+</script>
+</body>
+</html>
